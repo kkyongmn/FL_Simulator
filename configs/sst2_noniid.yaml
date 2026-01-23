@@ -1,0 +1,26 @@
+seed: 42
+device: "cuda"
+
+# Model
+model_name_or_path: "Qwen/Qwen2.5-1.5B-Instruct"
+load_in_4bit: true
+
+# Tokenization / prompting
+max_length: 256
+
+# FL
+num_clients: 20
+clients_per_round: 5
+rounds: 20
+local_steps: 50
+batch_size: 4
+lr: 2.0e-4
+
+iid: false
+# Non-IID (label-skew via Dirichlet)
+non_iid_method: "dirichlet"
+dirichlet_alpha: 0.1 # 작을수록 비균등 분포(1.0일수록 iid)
+
+# Eval
+eval_every: 1
+num_val_samples: 1000   # 빠른 검증용(원하면 None/0으로 전체 검증)
