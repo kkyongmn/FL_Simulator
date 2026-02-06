@@ -61,3 +61,4 @@ checkpoints/*
 scripts/.ipynb_checkpoints/*
 test/*
 output/*
+TinyLLaVA_1.5B_Local/

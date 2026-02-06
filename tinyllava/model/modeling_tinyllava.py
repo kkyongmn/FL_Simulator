@@ -104,22 +104,40 @@ class TinyLlavaForConditionalGeneration(TinyLlavaPreTrainedModel):
         self.vocab_size = model_embeds.num_embeddings
         return model_embeds
 
-    
     def forward(
-        self,
-        input_ids: torch.LongTensor = None,
-        attention_mask: Optional[torch.Tensor] = None,
-        position_ids: Optional[torch.LongTensor] = None,
-        past_key_values: Optional[List[torch.FloatTensor]] = None,
-        inputs_embeds: Optional[torch.FloatTensor] = None,
-        labels: Optional[torch.LongTensor] = None,
-        use_cache: Optional[bool] = None,
-        output_attentions: Optional[bool] = None,
-        output_hidden_states: Optional[bool] = None,
-        images: Optional[torch.FloatTensor] = None,
-        image_sizes: Optional[List[List[int]]] = None,
-        return_dict: Optional[bool] = None,
+            self,
+            input_ids: torch.LongTensor = None,
+            attention_mask: Optional[torch.Tensor] = None,
+            position_ids: Optional[torch.LongTensor] = None,
+            past_key_values: Optional[List[torch.FloatTensor]] = None,
+            inputs_embeds: Optional[torch.FloatTensor] = None,
+            labels: Optional[torch.LongTensor] = None,
+            use_cache: Optional[bool] = None,
+            output_attentions: Optional[bool] = None,
+            output_hidden_states: Optional[bool] = None,
+            images: Optional[torch.FloatTensor] = None,
+            image_sizes: Optional[List[List[int]]] = None,
+            return_dict: Optional[bool] = None,
     ) -> Union[Tuple, CausalLMOutputWithPast]:
+
+        # [핵심 수정] 이미지가 없으면(None), 즉시 내부 LLM으로 직행!
+        # 이렇게 하면 TinyLlava 껍데기만 쓰고 실제론 Llama/Phi 모델을 직접 돌리는 것과 같아져
+        # PPL이 53억이 아닌 정상 수치(20~30)가 나옵니다.
+        if images is None and inputs_embeds is None:
+            return self.language_model.forward(
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                position_ids=position_ids,
+                past_key_values=past_key_values,
+                inputs_embeds=inputs_embeds,
+                labels=labels,
+                use_cache=use_cache,
+                output_attentions=output_attentions,
+                output_hidden_states=output_hidden_states,
+                return_dict=return_dict
+            )
+
+        # --- 아래는 기존 로직 유지 (이미지가 있을 때만 실행됨) ---
         use_cache = use_cache if use_cache is not None else self.config.use_cache
         if inputs_embeds is None:
             (
@@ -138,6 +156,7 @@ class TinyLlavaForConditionalGeneration(TinyLlavaPreTrainedModel):
                 images,
                 image_sizes
             )
+
         return self.language_model.forward(
             input_ids=input_ids,
             attention_mask=attention_mask,
